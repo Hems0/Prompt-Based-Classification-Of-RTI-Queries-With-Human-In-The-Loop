@@ -1,0 +1,135 @@
+{
+    "Education": {
+        "topics": [
+            {
+                "keywords": [
+                    "scholarship",
+                    "financial aid",
+                    "funding",
+                    "money",
+                    "grant"
+                ],
+                "response": "Government scholarship schemes are usually offered by central and state authorities to support students based on income, merit, or category. Application details and deadlines are typically announced at the start of each academic year on the official education department website."
+            },
+            {
+                "keywords": [
+                    "exam",
+                    "result",
+                    "board",
+                    "date",
+                    "schedule"
+                ],
+                "response": "Board exam schedules and results are typically published 2-3 months in advance by the respective boards (CBSE, ICSE, or State Boards). Please check the official board website for the most accurate and up-to-date notifications."
+            },
+            {
+                "keywords": [
+                    "admission",
+                    "school",
+                    "college",
+                    "university",
+                    "enroll"
+                ],
+                "response": "Admission processes for government schools and colleges usually begin before the academic session starts. For Kendriya Vidyalayas and Navodaya Vidyalayas, specific guidelines are released annually. University admissions may require entrance tests like CUET."
+            },
+            {
+                "keywords": [
+                    "teacher",
+                    "staff",
+                    "faculty",
+                    "principal"
+                ],
+                "response": "Queries regarding teaching staff, vacancies, or complaints about school administration should be directed to the District Education Officer (DEO) or the specific school management committee."
+            }
+        ],
+        "fallback": "For matters related to schools, colleges, scholarships, and exams, the Department of Education is the relevant authority. Policies differ by state and level of education."
+    },
+    "Healthcare": {
+        "topics": [
+            {
+                "keywords": [
+                    "vaccine",
+                    "vaccination",
+                    "immunization",
+                    "shot",
+                    "dose"
+                ],
+                "response": "Vaccinations for children and adults are available at Primary Health Centers (PHCs) and government hospitals. Routine immunization schedules are standardized, while campaign-based drives (like Pulse Polio) are announced locally."
+            },
+            {
+                "keywords": [
+                    "doctor",
+                    "availability",
+                    "card",
+                    "appointment",
+                    "opd"
+                ],
+                "response": "OPD timings in government hospitals are generally from morning to early afternoon. Specialist availability varies by hospital. Some states offer online OP registration systems."
+            },
+            {
+                "keywords": [
+                    "medicine",
+                    "pharmacy",
+                    "drug",
+                    "stock",
+                    "free"
+                ],
+                "response": "Essential medicines are often provided free of cost at government dispensaries and Jan Aushadhi Kendras. If a specific medicine is unavailable, the medical officer in charge can provide information on when stock will be replenished."
+            },
+            {
+                "keywords": [
+                    "ambulance",
+                    "emergency",
+                    "108",
+                    "urgent"
+                ],
+                "response": "For medical emergencies, the 108 ambulance service is available in most states. Please dial 112 or 108 immediately for urgent assistance."
+            }
+        ],
+        "fallback": "Public healthcare services, including hospitals, clinics, and health schemes, are managed by the Health Department. Emergency services are available 24/7."
+    },
+    "Infrastructure": {
+        "topics": [
+            {
+                "keywords": [
+                    "road",
+                    "pothole",
+                    "street",
+                    "repair",
+                    "highway"
+                ],
+                "response": "Road maintenance is handled by the Municipal Corporation (for city roads) or PWD (for major roads). Potholes and damage should be reported to the local municipal ward office or via the city's grievance app."
+            },
+            {
+                "keywords": [
+                    "water",
+                    "supply",
+                    "leakage",
+                    "pipe",
+                    "drain"
+                ],
+                "response": "Water supply schedules and pipeline maintenance are managed by the Water Supply & Sewerage Board or the local municipality. Leakages or contaminated water should be reported immediately."
+            },
+            {
+                "keywords": [
+                    "electricity",
+                    "power",
+                    "light",
+                    "street light",
+                    "outage"
+                ],
+                "response": "Street light maintenance is typically the responsibility of the local municipal body. Power outages and fluctuations should be reported to the local electricity distribution company (DISCOM) helpline."
+            },
+            {
+                "keywords": [
+                    "garbage",
+                    "trash",
+                    "waste",
+                    "clean",
+                    "sanitation"
+                ],
+                "response": "Garbage collection routes and schedules are managed by the sanitation department of the local urban local body. Irregular pickup can be reported to the sanitation inspector of your ward."
+            }
+        ],
+        "fallback": "Infrastructure issues concerning roads, water, electricity, and sanitation are handled by various municipal and state agencies like the PWD, Municipal Corporation, and Utility Boards."
+    }
+}

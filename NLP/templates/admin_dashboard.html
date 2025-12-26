@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - CivicConnect</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body style="background-color: #0f172a;">
+
+    <header class="chat-header">
+        <div style="display: flex; align-items: center; gap: 1rem;">
+            <div
+                style="width: 2.5rem; height: 2.5rem; background: var(--bg-surface-hover); border-radius: 8px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border-color);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="7"></rect>
+                    <rect x="14" y="3" width="7" height="7"></rect>
+                    <rect x="14" y="14" width="7" height="7"></rect>
+                    <rect x="3" y="14" width="7" height="7"></rect>
+                </svg>
+            </div>
+            <div>
+                <h2 style="font-size: 1.125rem; font-weight: 600; margin-bottom: 0;">Admin Console</h2>
+                <div class="text-muted text-sm">{{ username }}</div>
+            </div>
+        </div>
+
+        <a href="{{ url_for('logout') }}" class="btn btn-secondary btn-small">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            Logout
+        </a>
+    </header>
+
+    <div class="admin-layout">
+
+        <!-- Dashboard Overview -->
+        <div id="dashboard-view">
+            <h3 style="margin-bottom: 1.5rem; font-weight: 500;">Sector Overview</h3>
+
+            <div class="sector-grid">
+                <div class="sector-card edu" onclick="loadQueries('Education')">
+                    <div class="stat-label">Education</div>
+                    <div class="stat-number" id="count-Education">0</div>
+                    <p class="text-sm text-muted">Pending citizen queries</p>
+                </div>
+
+                <div class="sector-card health" onclick="loadQueries('Healthcare')">
+                    <div class="stat-label">Healthcare</div>
+                    <div class="stat-number" id="count-Healthcare">0</div>
+                    <p class="text-sm text-muted">Pending citizen queries</p>
+                </div>
+
+                <div class="sector-card infra" onclick="loadQueries('Infrastructure')">
+                    <div class="stat-label">Infrastructure</div>
+                    <div class="stat-number" id="count-Infrastructure">0</div>
+                    <p class="text-sm text-muted">Pending citizen queries</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Queries View -->
+        <div id="query-section" style="display: none;">
+            <div style="display: flex; align-items: center; margin-bottom: 2rem;">
+                <button onclick="showDashboard()" class="btn btn-secondary btn-small" style="margin-right: 1rem;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="19" y1="12" x2="5" y2="12"></line>
+                        <polyline points="12 19 5 12 12 5"></polyline>
+                    </svg>
+                    Back to Dashboard
+                </button>
+                <h2 id="current-sector-title" style="margin: 0; font-size: 1.5rem;">Queries</h2>
+            </div>
+
+            <div id="query-list" class="query-grid">
+                <!-- Data loaded via JS -->
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        async function loadStats() {
+            try {
+                const response = await fetch('/api/admin/stats');
+                if (response.status === 401) {
+                    window.location.reload();
+                    return;
+                }
+                const stats = await response.json();
+
+                ['Education', 'Healthcare', 'Infrastructure'].forEach(sector => {
+                    const el = document.getElementById(`count-${sector}`);
+                    if (el) el.innerText = stats[sector] || 0;
+                });
+            } catch (e) {
+                console.error("Stats load failed", e);
+            }
+        }
+
+        function showDashboard() {
+            document.getElementById('dashboard-view').style.display = 'block';
+            document.getElementById('query-section').style.display = 'none';
+            // Start polling stats again
+            if (!statsInterval) statsInterval = setInterval(loadStats, 5000);
+            loadStats();
+        }
+
+        let statsInterval = null;
+
+        async function loadQueries(sector) {
+            // Stop polling stats while viewing queries to save resources/focus
+            if (statsInterval) {
+                clearInterval(statsInterval);
+                statsInterval = null;
+            }
+
+            document.getElementById('dashboard-view').style.display = 'none';
+            document.getElementById('query-section').style.display = 'block';
+            document.getElementById('current-sector-title').innerText = `${sector} Queries`;
+
+            const list = document.getElementById('query-list');
+            list.innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 4rem; opacity: 0.5;">Loading...</div>`;
+
+            try {
+                const response = await fetch(`/api/admin/queries/${sector}`);
+                const queries = await response.json();
+
+                list.innerHTML = '';
+
+                if (queries.length === 0) {
+                    list.innerHTML = `
+                        <div style="grid-column: 1/-1; padding: 4rem; text-align: center; border: 1px dashed var(--border-color); border-radius: 12px;">
+                            <h3 style="color: var(--success-text);">No Pending Queries</h3>
+                            <p class="text-muted">All caught up in ${sector}.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                queries.forEach(q => {
+                    const card = document.createElement('div');
+                    card.className = 'query-card';
+                    card.id = `card-${q.query_id}`;
+
+                    const options = ['Education', 'Healthcare', 'Infrastructure'].map(cat =>
+                        `<option value="${cat}" ${q.final_category === cat ? 'selected' : ''}>${cat}</option>`
+                    ).join('');
+
+                    card.innerHTML = `
+                        <div class="query-card-header">
+                            <div>
+                                <span style="font-weight: 600;">${q.username}</span>
+                                <span class="text-muted text-sm ml-2">#${q.query_id}</span>
+                            </div>
+                            <span class="badge badge-ai">AI: ${q.ai_category}</span>
+                        </div>
+                        <div class="query-card-body">
+                             <p style="margin-bottom: 1rem;">"${q.original_text}"</p>
+                             
+                             <div style="margin-top: 1rem;">
+                                <label class="text-sm text-muted">Reclassify</label>
+                                <div style="display: flex; gap: 0.5rem; margin-top: 0.25rem;">
+                                    <select id="move-${q.query_id}" style="padding: 0.4rem;">${options}</select>
+                                    <button class="btn btn-secondary btn-small" onclick="moveQuery(${q.query_id})">Move</button>
+                                </div>
+                             </div>
+                        </div>
+                        <div class="query-card-footer">
+                            <label class="text-sm text-muted" style="display:block; margin-bottom: 0.5rem;">Official Response</label>
+                            <textarea id="reply-${q.query_id}" rows="3" placeholder="Type response..." style="margin-bottom: 0.75rem; width: 100%;"></textarea>
+                            <div style="display: flex; justify-content: flex-end;">
+                                <button class="btn btn-primary btn-small" onclick="submitReply(${q.query_id})">Send Response</button>
+                            </div>
+                        </div>
+                    `;
+                    list.appendChild(card);
+                });
+
+            } catch (e) {
+                list.innerHTML = `<div style="grid-column: 1/-1; text-align: center; color: var(--danger-text);">Failed to load queries.</div>`;
+            }
+        }
+
+        async function moveQuery(queryId) {
+            const newCategory = document.getElementById(`move-${queryId}`).value;
+            if (!confirm(`Move query #${queryId} to ${newCategory}?`)) return;
+
+            try {
+                const res = await fetch('/api/admin/reply', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query_id: queryId, new_category: newCategory })
+                });
+                const data = await res.json();
+
+                if (data.status === 'success') {
+                    removeCard(queryId);
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            } catch (e) { alert('Action failed'); }
+        }
+
+        async function submitReply(queryId) {
+            const replyText = document.getElementById(`reply-${queryId}`).value;
+            const newCategory = document.getElementById(`move-${queryId}`).value; // Also capture category in case it was changed but not moved yet
+
+            if (!replyText) { alert("Please write a response."); return; }
+
+            try {
+                const res = await fetch('/api/admin/reply', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        query_id: queryId,
+                        reply_text: replyText,
+                        new_category: newCategory
+                    })
+                });
+                const data = await res.json();
+
+                if (data.status === 'success') {
+                    removeCard(queryId);
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            } catch (e) { alert('Action failed'); }
+        }
+
+        function removeCard(id) {
+            const card = document.getElementById(`card-${id}`);
+            if (card) {
+                card.style.transition = 'all 0.3s';
+                card.style.opacity = 0;
+                card.style.transform = 'scale(0.9)';
+                setTimeout(() => {
+                    card.remove();
+                    // If empty, refresh logic could go here
+                    if (document.getElementById('query-list').children.length === 0) {
+                        // Simple refresh for now
+                        const sectorName = document.getElementById('current-sector-title').innerText.split(' ')[0];
+                        loadQueries(sectorName);
+                    }
+                }, 300);
+            }
+        }
+
+        // Start stats polling
+        statsInterval = setInterval(loadStats, 5000);
+        loadStats();
+    </script>
+</body>
+
+</html>

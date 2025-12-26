@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CivicConnect AI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+
+    <div class="chat-wrapper">
+        <!-- Header -->
+        <header class="chat-header">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <span class="text-muted" style="font-weight: 500;">CivicConnect</span>
+                <span style="color: var(--border-color);">/</span>
+                <span style="font-weight: 600; color: var(--text-primary);">Assistant</span>
+            </div>
+
+            <a href="{{ url_for('logout') }}" class="btn btn-secondary btn-small" style="border:none;">
+                Sign Out
+            </a>
+        </header>
+
+        <!-- Main Chat Area -->
+        <div class="chat-content" id="chat-box">
+            <div class="chat-column" id="message-list">
+                <!-- Messages will be injected here -->
+
+                <!-- Loading State -->
+                <div id="loading-spinner" style="text-align: center; margin-top: 4rem; opacity: 0.5;">
+                    <p class="text-muted">Loading secure history...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Float Status -->
+        <div class="center-flex" style="min-height: auto; padding: 0;">
+            <div id="status-indicator-area" style="margin-bottom: 0.5rem; display: none;">
+                <div
+                    style="background: var(--bg-surface); padding: 0.25rem 0.75rem; border-radius: 20px; border: 1px solid var(--border-color); font-size: 0.75rem; color: var(--text-secondary); display: flex; align-items: center; gap: 6px;">
+                    <div
+                        style="width: 6px; height: 6px; background: var(--primary-color); border-radius: 50%; opacity: 0.8;">
+                    </div>
+                    Waiting for official response...
+                </div>
+            </div>
+        </div>
+
+        <!-- Input Area (Fixed Bottom) -->
+        <div class="chat-footer">
+            <div class="input-wrapper">
+                <textarea id="message-input" rows="1" class="chat-input" placeholder="Message CivicConnect..."
+                    oninput="autoResize(this)" autocomplete="off"></textarea>
+                <button class="send-btn-icon" id="send-btn" onclick="sendMessage()" disabled>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                </button>
+            </div>
+            <div style="position: absolute; bottom: 0.5rem; font-size: 0.7rem; color: var(--text-muted); opacity: 0.5;">
+                AI can make mistakes. Please verify important information.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const messageList = document.getElementById('message-list');
+        const chatBox = document.getElementById('chat-box');
+        const messageInput = document.getElementById('message-input');
+        const sendBtn = document.getElementById('send-btn');
+        const statusArea = document.getElementById('status-indicator-area');
+
+        let lastSender = null;
+
+        function autoResize(el) {
+            el.style.height = 'auto'; // Reset height
+            const newHeight = Math.min(el.scrollHeight, 150); // Cap at 150px
+            el.style.height = newHeight + 'px';
+
+            // Enable/Disable button
+            if (el.value.trim().length > 0) {
+                sendBtn.disabled = false;
+            } else {
+                sendBtn.disabled = true;
+            }
+        }
+
+        function createMessageElement(text, sender) {
+            const row = document.createElement('div');
+
+            if (sender === 'user') {
+                row.className = 'message-row user';
+                const formattedText = text.replace(/\n/g, '<br>');
+                row.innerHTML = `<div class="msg-bubble">${formattedText}</div>`;
+            } else {
+                // AI or Admin
+                row.className = `message-row ${sender}`;
+
+                let avatarColor = sender === 'ai' ? 'ai' : 'admin';
+                let senderName = sender === 'ai' ? 'CivicConnect AI' : 'Department Official';
+                // SVG Icons
+                let avatarIcon = sender === 'ai'
+                    ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>`
+                    : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>`;
+
+                const formattedText = text.replace(/\n/g, '<br>');
+
+                row.innerHTML = `
+                    <div class="msg-avatar ${avatarColor}">
+                        ${avatarIcon}
+                    </div>
+                    <div class="msg-content-wrapper">
+                        <div class="msg-sender-name">${senderName}</div>
+                        <div class="msg-bubble">${formattedText}</div>
+                    </div>
+                `;
+            }
+            return row;
+        }
+
+        function appendMessage(text, sender) {
+            const msgEl = createMessageElement(text, sender);
+            messageList.appendChild(msgEl);
+            lastSender = sender;
+            updateStatus();
+            scrollToBottom();
+        }
+
+        function updateStatus() {
+            // If last msg was AI, user is "waiting" for potential admin, though usually we assume conversation done
+            // The prompt requests "Waiting for human response..."
+            // Logic: if AI spoke last, we show waiting? Or only if classified?
+            // Let's assume: if last message was AI, we might show it if category implies human loop.
+            // For now, simple logic: show if last was AI.
+            if (lastSender === 'ai') {
+                statusArea.style.display = 'block';
+            } else {
+                statusArea.style.display = 'none';
+            }
+        }
+
+        function scrollToBottom() {
+            chatBox.scrollTo({ top: chatBox.scrollHeight, behavior: 'smooth' });
+        }
+
+        async function loadMessages() {
+            try {
+                const response = await fetch('/api/messages');
+                if (response.status === 401) { window.location.reload(); return; }
+                const messages = await response.json();
+
+                // Remove loading spinner if present, BUT only clear if we are doing first load
+                const spinner = document.getElementById('loading-spinner');
+                if (spinner) spinner.remove();
+
+                // Clear current list to rebuild (simple sync)
+                // In production, we'd diff, but here complete redraw is safer
+                messageList.innerHTML = '';
+
+                if (messages.length === 0) {
+                    messageList.innerHTML = `
+                        <div style="text-align:center; padding: 4rem 1rem; opacity: 0.4;">
+                            <div style="width: 48px; height: 48px; background: var(--bg-surface); border-radius: 50%; margin: 0 auto 1rem; display: flex; align-items:center; justify-content:center;">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                            </div>
+                            <h3>How can I help you today?</h3>
+                        </div>
+                    `;
+                } else {
+                    messages.forEach(msg => {
+                        appendMessage(msg.message_text, msg.sender_type);
+                    });
+                }
+                scrollToBottom();
+            } catch (e) { console.error(e); }
+        }
+
+        async function sendMessage() {
+            const text = messageInput.value.trim();
+            if (!text) return;
+
+            messageInput.value = '';
+            messageInput.style.height = 'auto'; // Reset height
+            sendBtn.disabled = true;
+
+            appendMessage(text, 'user');
+            statusArea.style.display = 'none';
+
+            try {
+                const response = await fetch('/api/send_message', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: text })
+                });
+
+                if (response.status === 401) window.location.reload();
+                const data = await response.json();
+
+                if (data.status === 'success') {
+                    // Slight delay for "AI thinking" fele
+                    setTimeout(() => {
+                        appendMessage(data.ai_reply, 'ai');
+                    }, 600);
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            } catch (e) { alert('Connection failed'); }
+        }
+
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Loop
+        setInterval(loadMessages, 5000);
+        loadMessages();
+    </script>
+</body>
+
+</html>

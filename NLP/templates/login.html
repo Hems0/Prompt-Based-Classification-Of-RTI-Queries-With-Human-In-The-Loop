@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - CivicConnect</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body class="login-page-bg center-flex">
+
+    <div class="auth-card">
+        <div class="auth-header">
+            <div class="brand-logo">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                </svg>
+            </div>
+            <h2>CivicConnect</h2>
+            <p class="text-muted text-sm">Secure Government Access Portal</p>
+        </div>
+
+        <div class="auth-tabs">
+            <div class="auth-tab active" onclick="switchTab('login')">Login</div>
+            <div class="auth-tab" onclick="switchTab('signup')">Sign Up</div>
+        </div>
+
+        <div class="login-form">
+            {% if error %}
+            <div class="error-message">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <span>{{ error }}</span>
+            </div>
+            {% endif %}
+
+            <form method="POST" id="authForm" onsubmit="return validateForm()">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" placeholder="Enter your ID" required
+                        autocomplete="username">
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="password" name="password" placeholder="Enter your password" required
+                            autocomplete="current-password">
+                        <button type="button" class="toggle-password" onclick="togglePassword('password')">SHOW</button>
+                    </div>
+                </div>
+
+                <div class="form-group" id="confirm-password-group" style="display: none;">
+                    <label for="confirm_password">Confirm Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="confirm_password" placeholder="Re-enter password"
+                            autocomplete="new-password">
+                    </div>
+                    <small id="pwd-match-error"
+                        style="color: var(--danger-text); display: none; margin-top: 0.5rem; font-size: 0.8rem;">Passwords
+                        do not match</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="role">Access Role</label>
+                    <select id="role" name="role">
+                        <option value="user">Citizen / Public User</option>
+                        <option value="admin">Department Official</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-primary" id="submitBtn" style="width: 100%; margin-top: 1rem;">Sign
+                    In</button>
+            </form>
+        </div>
+
+        <div style="text-align: center; margin-top: 2rem;">
+            <p class="text-muted" style="font-size: 0.75rem;">Protected by CivicConnect Secure Gateway</p>
+        </div>
+    </div>
+
+    <script>
+        let isSignup = false;
+
+        function switchTab(tab) {
+            const tabs = document.querySelectorAll('.auth-tab');
+            const confirmGroup = document.getElementById('confirm-password-group');
+            const submitBtn = document.getElementById('submitBtn');
+            const pwdInput = document.getElementById('password');
+
+            tabs.forEach(t => t.classList.remove('active'));
+
+            if (tab === 'signup') {
+                isSignup = true;
+                tabs[1].classList.add('active');
+                confirmGroup.style.display = 'block';
+                document.getElementById('confirm_password').required = true;
+                submitBtn.innerText = "Create Account";
+                pwdInput.placeholder = "Create a password";
+            } else {
+                isSignup = false;
+                tabs[0].classList.add('active');
+                confirmGroup.style.display = 'none';
+                document.getElementById('confirm_password').required = false;
+                submitBtn.innerText = "Sign In";
+                pwdInput.placeholder = "Enter your password";
+            }
+        }
+
+        function togglePassword(fieldId) {
+            const input = document.getElementById(fieldId);
+            const btn = input.nextElementSibling;
+
+            if (input.type === "password") {
+                input.type = "text";
+                btn.innerText = "HIDE";
+            } else {
+                input.type = "password";
+                btn.innerText = "SHOW";
+            }
+        }
+
+        function validateForm() {
+            if (isSignup) {
+                const p1 = document.getElementById('password').value;
+                const p2 = document.getElementById('confirm_password').value;
+                const error = document.getElementById('pwd-match-error');
+
+                if (p1 !== p2) {
+                    error.style.display = 'block';
+                    return false;
+                }
+                error.style.display = 'none';
+            }
+            return true;
+        }
+    </script>
+</body>
+
+</html>
